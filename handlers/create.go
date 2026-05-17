@@ -1,16 +1,22 @@
 package handlers
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"os/exec"
-	"strconv"
+	"sync"
 	"urlShortener/store"
 
 	"github.com/gorilla/mux"
+	"github.com/jackc/pgx/v5"
 )
+
+var mtx sync.RWMutex
+var urlDatabase string = "postgres://postgres:postgres@localhost:5432/urlShortener"
+var ctx context.Context = context.Background()
 
 type HTTPHandlers struct {
 	linksStore *store.Store
@@ -48,11 +54,12 @@ func (h HTTPHandlers) HandleShortenURL(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.linksStore.AddLink(string(long_url))
-	storeSize := strconv.Itoa(h.linksStore.GetSize())
+	mtx.Lock()
+	generated := h.linksStore.AddLink(string(long_url))
+	mtx.Unlock()
 
 	w.WriteHeader(http.StatusCreated)
-	if _, err := w.Write([]byte("localhost:8080/" + storeSize)); err != nil {
+	if _, err := w.Write([]byte("localhost:8080/" + generated)); err != nil {
 		fmt.Println("Ошибка при записи в тело HTTP запроса")
 		return
 	}
@@ -61,13 +68,19 @@ func (h HTTPHandlers) HandleShortenURL(w http.ResponseWriter, r *http.Request) {
 func (h HTTPHandlers) HandleOpenURL(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r) // считали в типе string
 	idShortLink_string := vars["id"]
-	idShortLink_int, err := strconv.Atoi(idShortLink_string)
-	if err != nil {
-		fmt.Println("Ошибка при конвертации номера ссылки в int")
-		w.WriteHeader(http.StatusInternalServerError)
-		return
-	}
+	var idShortLink_int int
+
+	// надо в idShortLink_int положить serial из таблицы
+
+	conn, err := pgx.Connect(ctx, urlDatabase)
+	defer conn.Close(ctx)
+
+	query := `SELECT id FROM url_links WHERE short = $1`
+	conn.QueryRow(ctx, query, idShortLink_string).Scan(&idShortLink_int)
+
+	mtx.RLock()
 	longLink, err := h.linksStore.GetLink(idShortLink_int)
+	mtx.RUnlock()
 	if err != nil {
 		if errors.Is(err, store.ErrNoSuchID) {
 			w.WriteHeader(http.StatusBadRequest)
@@ -78,9 +91,5 @@ func (h HTTPHandlers) HandleOpenURL(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Открыть ссылку можно через http.Get()
-	if err := openURL(longLink); err != nil {
-		fmt.Println("Ошибка при попытке открыть ссылку!")
-		return
-	}
+	http.Redirect(w, r, longLink, http.StatusPermanentRedirect)
 }
