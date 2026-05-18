@@ -1,0 +1,28 @@
+.gitlink{
+    position: relative;
+    top: 77px;
+}
+
+.input{
+    position: relative;
+    top: 100px;
+}
+
+.sendButton{
+    position: relative;
+    top: 120px;
+}
+
+.buttonShort{
+    font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;
+    padding: 10px;
+    width: 200px;
+    border-radius: 10px;
+    border-width: 1px;
+    transition: 0.5s;
+}
+
+.buttonShort:hover{
+    background-color: rgb(195, 195, 255);
+    transition: 0.5s;
+}
