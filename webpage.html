@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>URL Shortener</title>
+        <link rel="stylesheet" href="style.css">
+    </head>
+    <body>
+
+        <div class="header">
+            <center>
+            <h1 style="font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;
+            margin: 2cm;">
+                This is a PET Project "Url-Shortener"</h1>
+            <p style="font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif; font-size: larger;
+            margin: -1.85cm">
+                You can transform your long links into shorter ones!</p>
+            </center>
+        </div>
+        <div class="gitlink">
+            <center>
+                <a href="https://github.com/sunixssu/urlShortener" 
+                style="font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;
+                font-size: large;">GitHub Project</a>
+            </center>
+        </div>
+        <div class="input">
+            <center>
+                <input type="text" placeholder="Введите ссылку для сокращения" id="longLink" size=50
+                style="text-align: center; height: 30px;">
+            </center>
+        </div>
+        <div class="sendButton">
+            <center>
+                <button type="button" class="buttonShort" onclick="shortenLink()">Сократить ссылку</button>
+                <script>
+                    function shortenLink() {
+                        const inputLink = document.getElementById('longLink');
+                        if (inputLink.value.length == 0) {
+                            alert("Вы не ввели ссылку!")
+                            return
+                        }
+                        
+                        fetch('http://localhost:8080', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'text/plain'},
+                            body: inputLink.value
+                        })
+                        .then(res => {
+                            if (!res.ok) {
+                                throw new Error('Ошибка сервера: ' + res.status);
+                            }
+                            return res.text();
+                        })
+                        .then(shortenedLink => {
+                            // Записываем полученный ответ в то же текстовое поле
+                            inputLink.value = shortenedLink;
+                            alert("Ссылка успешно сокращена!");
+                        })
+                        .catch(error => {
+                            console.error('Ошибка:', error);
+                            alert('Произошла ошибка при отправке запроса: ' + error.message);
+                        });
+                    }
+                </script>
+            </center>
+        </div>
+
+    </body>
+</html>

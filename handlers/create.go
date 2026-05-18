@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"os/exec"
 	"sync"
 	"urlShortener/store"
@@ -15,7 +16,8 @@ import (
 )
 
 var mtx sync.RWMutex
-var urlDatabase string = "postgres://postgres:postgres@localhost:5432/urlShortener"
+
+var urlDatabase, er = os.LookupEnv("urlDatable")
 var ctx context.Context = context.Background()
 
 type HTTPHandlers struct {
@@ -73,6 +75,9 @@ func (h HTTPHandlers) HandleOpenURL(w http.ResponseWriter, r *http.Request) {
 	// надо в idShortLink_int положить serial из таблицы
 
 	conn, err := pgx.Connect(ctx, urlDatabase)
+	if err != nil {
+		fmt.Println("Error! Couldn't connect to Postgres database!")
+	}
 	defer conn.Close(ctx)
 
 	query := `SELECT id FROM url_links WHERE short = $1`

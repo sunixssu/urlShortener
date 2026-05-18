@@ -20,13 +20,28 @@ Handler этого запроса достает из тела ссылку, г�
 эту ссылку открываем.
 */
 
+func enableCORS(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+
+		if r.Method == "OPTIONS" {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+
+		next(w, r)
+	}
+}
+
 func main() {
 	linksStore := store.NewStore()
 	handler := handlers.NewHTTPHandler(linksStore)
 
 	r := mux.NewRouter()
-	r.HandleFunc("/", handler.HandleShortenURL).Methods("POST")
-	r.HandleFunc("/{id}", handler.HandleOpenURL).Methods("GET")
+	r.HandleFunc("/", enableCORS(handler.HandleShortenURL)).Methods("POST", "OPTIONS")
+	r.HandleFunc("/{id}", enableCORS(handler.HandleOpenURL)).Methods("GET", "OPTIONS")
 
 	if err := http.ListenAndServe(":8080", r); err != nil {
 		panic("Ошибка запуска сервера!")
